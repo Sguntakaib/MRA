@@ -1,0 +1,1660 @@
+
+
+Ground-researched, role-based feature blueprint
+0) Tech + data foundations (multi-tenant SaaS)
+Tenant & workspace model: Tenant → multiple Workspaces → multiple Restaurants/Locations; strict row-level isolation; per-restaurant config.
+
+
+RBAC: System roles (Godfather, Tenant Admin, Workspace Manager, Store Manager, KDS/Kitchen, Cashier, Rider, Support, Analyst). Fine-grained permissions (menu, inventory, refunds, payouts, theming, etc.). Just-in-time elevation + full audit trail.
+
+
+Impersonation with audit: Godfather can “view as” any tenant/location; every action is tamper-evident in audits.
+
+
+Data partitions: Logical tenant IDs + scoped API tokens; background jobs enforce cross-tenant guards; data export per tenant.
+
+
+Event bus: Orders, status changes, KDS bumps, refunds, payouts, stock adjustments, price changes, menu publishes → webhooks + queue (e.g., SNS/SQS/Kafka).
+
+
+ID strategy: Customer-visible short ticket numbers reset daily per location (“A001…”) while backend orders use UUIDs; supports kiosk/LED queue boards.
+
+
+i18n/L10n: Multi-language catalog & UI; per-station language on KDS (common in industry KDS) (restaurantowner.com).
+
+
+Perf & reliability: Edge caching for menus, offline mode for KDS & Rider, graceful POS fallback, rate limits per tenant.
+
+
+Security: SSO (Google/Microsoft), MFA, SCIM for staff provisioning, IP allowlists for backoffice, vault for secrets, per-tenant keys, immutable logs.
+
+
+
+1) Godfather Panel (HQ/Platform control)
+Purpose: Operate the entire network, ensure quality, revenue, compliance, and tenant success.
+Global visibility & control
+Tenant directory: Health (API errors, latency), SLA breaches, POS sync status; “login as” with just-in-time scopes.
+
+
+Cross-tenant analytics:
+
+
+GMV/Net (fees after refunds), AOV, order source mix (web/app/QR/marketplaces), on-time rate, prep times, cancel reasons, rider SLA.
+
+
+Menu-level performance & menu engineering matrix (popularity vs. profitability) with contribution margins (industry uses this for uplift) (Lightspeed).
+
+
+Anomaly & abuse detection:
+
+
+Virtual-brand sprawl & duplicate listing detector (flag kitchens running dozens of near-duplicate brands; known market issue) (Business Insider).
+
+
+Refund spikes, suspicious discounting, sudden order-source swings (e.g., from “marketplace” to “direct”).
+
+
+Quality & experience
+
+
+QR/table-ordering policy center with accessibility guardrails (offer printed menus by default, larger type menu, offline fallback) since QR pros/cons are mixed in 2024-25 (restaurant.eatapp.co).
+
+
+SLA targets: quote times, prep times, handoff delays; alerts when exceeded.
+
+
+Plans & billing
+
+
+Plan catalog (Core/Pro/Enterprise), usage metering (orders/locations/users), overage rules, invoices, taxes, payouts; proration & mid-cycle upgrades.
+
+
+Marketplace of integrations
+
+
+POS connectors (Square, Toast, Clover, Lightspeed) with connector-health dashboards (developer.squareup.com).
+
+
+Payments (Stripe/Apple Pay/Google Pay/PayPal); PCI approach: enforce SAQ-A pattern by fully outsourcing card data to gateway to reduce burden (current guidance/updates in 2025) (BARR Advisory).
+
+
+Compliance overlays (India-ready)
+
+
+FSSAI fields (Veg/Non-Veg logos, allergen & nutrition display on menus where required, e-commerce labeling hooks) (fssai.gov.in).
+
+
+Operational playbooks
+
+
+Ghost/dark-kitchen checklist (zoning/inspections, aggregator dependency, brand duplication policies) with knowledge base links (sciencedirect.com).
+
+
+
+2) Tenant Admin (brand owner) — “HQ” for each tenant
+Branding & storefront
+White-label sites & apps with custom domain, themes (ship 3+ themes), WordPress-like visual editor, asset library, SEO controls (schema for menus).
+
+
+City-aware catalogs and multi-brand support per tenant (ghost/virtual brands with transparency rules).
+
+
+Menu & pricing
+Drag-and-drop menu management (categories, items, variants/modifiers, combos, availability, dayparts).
+
+
+Allergens, nutrition, veg/non-veg badges (per FSSAI display rules) (fssai.gov.in).
+
+
+Price books (per city/channel), happy hours, day-based pricing; advanced discounts, coupons, bundles, BOGO; review/ratings moderation (only admins can remove).
+
+
+Menu engineering dashboard (stars/plowhorses/puzzles/dogs by contribution margin & popularity with action hints) (Lightspeed).
+
+
+Inventory, recipes & cost
+Recipe BOMs (unit conversions), theoretical vs. actual usage, waste/variance, purchase orders & suppliers, low-stock alerts.
+
+
+Auto-86ing items when stock depletes across channels.
+
+
+Orders & KDS
+Order hub: Dine-in, QR/table, pickup, curbside, delivery (own riders / third-party).
+
+
+Kitchen Display System (KDS):
+
+
+Station routing (grill/fry/salad), Expo board consolidation, bump/hold, chits, rush flags; per-station language; prep-time telemetry (merchanthelp.bankofamerica.com).
+
+
+Hardware profiles & offline cache (guidance aligns with common KDS stacks, e.g., Oracle Simphony docs show real-world KDS deployment practices) (Oracle Docs).
+
+
+Order numbering: Daily-reset ticket numbers surfaced to guests; immutable UUIDs internally.
+
+
+POS & payments
+Native POS or sync to 3rd-party POS:
+
+
+Square/Toast/Clover/Lightspeed connectors for orders, catalog, inventory, checks/payments; handle enum/source changes (Toast has new order sources in 2025) (developer.squareup.com).
+
+
+Payments: Stripe/UPI/Apple Pay/Google Pay/PayPal; refunds/partial refunds; fraud rules; PCI SAQ-A posture (gateway hosted fields/redirect) (BARR Advisory).
+
+
+Table & capacity management
+Floor map, reservations, waitlist with SMS, table status colors; city-based rider & shop views (as you listed).
+
+
+Delivery & dispatch
+Own-fleet module (see Rider app below) and/or aggregator forwarders.
+
+
+Curbside flow with car make/slot number & check-in (publish best-practice playbooks to reduce guest pain—many brands get curbside wrong) (Square).
+
+
+Customer & growth
+CRM (RFM segments), loyalty (points/tiers), vouchers, SMS/WhatsApp/email campaigns, abandoned cart.
+
+
+Reviews & NPS; case management; support center with macros & SLAs.
+
+
+Finance & admin
+Payouts & commissions (commission-based rider payouts supported), fees ledger; payout requests & history.
+
+
+Taxes (GST/VAT), invoices, export to accounting.
+
+
+Announcements scheduler (site banner, app inbox).
+
+
+Languages: Admin can add new storefront languages from GUI.
+
+
+Reporting & insights
+Sales by source/channel/device, prep/hold/bump times, on-time %, item voids/86s, discount leakage, staff performance.
+
+
+Earnings reports by restaurant, workspace, or tenant roll-up.
+
+
+
+3) Storefront (end-user) — “Users who browse & order”
+UX: Fast menu, search, filters (dietary, spicy, allergens), collections, featured dishes.
+
+
+Cart & checkout: Pickup / curbside / delivery; time slots; address validation; tip prompts; special instructions.
+
+
+Order tracking: Real-time timeline (confirmed → in kitchen → ready → picked up → delivered); SMS/Email/Push updates.
+
+
+QR table ordering (with accessibility defaults: readable fonts, offline menu printable option, staff-assisted ordering) because QR can both help and harm CX depending on venue (restaurant.eatapp.co).
+
+
+Accounts: Saved addresses, re-order, favorites, loyalty wallet, invoices.
+
+
+Support: Live chat/ticket, refund/issue flow (missing item, cold food).
+
+
+Content: Custom CMS pages per tenant (About, Catering, Halal/Jain availability, allergens list compliant with FSSAI display norms) (fssai.gov.in).
+
+
+
+4) Kitchen Display (KD / KDS) — “Chef/Expo view”
+Screens: Station views + Expo board to see all routing groups; color by SLA/time; bump/recall; item-level done times (merchanthelp.bankofamerica.com).
+
+
+Modes: Dine-in/QR (table association), pickup, delivery; chits printable.
+
+
+Translations per user (reduce mistakes in multilingual kitchens) (restaurantowner.com).
+
+
+Hardening: Touch targets, heat/grease-tolerant UI patterns; offline queueing; device mgmt guided by enterprise KDS practices (Oracle Docs).
+
+
+
+5) Rider app (own-fleet delivery, optional)
+Go online/offline; live jobs feed with bell alert; accept/decline; capacity limits.
+
+
+Turn-by-turn & live map: ETAs, optimized routes, traffic; toolkit aligns with Maps mobility/last-mile stacks (Google for Developers).
+
+
+Batching/stacking compatible; pickup/delivery scans; proof of delivery (OTP/signature/photo).
+
+
+Earnings: Per-order commission, streaks/bonuses, tips, payout history & reports.
+
+
+Safety & quality: SOS, contactless drop-off, temperature notes, helmet check.
+
+
+Registration & KYC: License/vehicle upload; email verification.
+
+
+
+6) Integrations layer (POS, payments, maps, comms)
+POS: Square/Toast/Clover/Lightspeed (orders, catalog, inventory, payments). Keep room for enum/source changes (e.g., Toast added new order sources in 2025) (doc.toasttab.com).
+
+
+Payments: Stripe/UPI/Apple Pay/Google Pay/PayPal; tokenized wallets; refunds/partial captures; SAQ-A guardrails & content security policies for script-based attacks per new FAQ emphasis (Davis Wright Tremaine).
+
+
+Maps & last-mile: Google Maps Mobility/Last-Mile kits; alt: NextBillion.ai for APAC routing economics (Google for Developers).
+
+
+Messaging: Twilio/MSG91/WhatsApp Business for OTPs & status.
+
+
+Accounting: Exports / connectors.
+
+
+Webhooks & API: Signed webhooks for order lifecycle, inventory, payouts; OAuth2 for partner apps.
+
+
+
+7) Compliance & policy guardrails
+PCI DSS: Default integration pattern is gateway-hosted fields / redirect to keep you in SAQ-A scope (latest clarifications & updates in 2025). Document merchant eligibility and residual obligations (e.g., script integrity) (BARR Advisory).
+
+
+Food safety display (India): Surfaces for Veg/Non-Veg logo, allergen and nutrition info on menu screens and printable menus per FSSAI labeling/display regulations (with e-commerce hooks) (fssai.gov.in).
+
+
+Ghost-kitchen governance: Disclose brand relationships, avoid deceptive duplicates; handle aggregator dependency; zoning/inspection notes (common challenges) (sciencedirect.com).
+
+
+Accessibility: QR/table ordering always paired with accessible alternatives (large-type PDFs/print; staff ordering) due to documented QR friction for many diners (restaurant.eatapp.co).
+
+
+
+8) Analytics (role-aware)
+Godfather: Cross-tenant league tables, connector health, menu-profitability heatmaps, fraud/abuse flags, churn & activation cohorts.
+
+
+Tenant: Sales mix, channel mix, prep/hold/bump SLA, item/recipe CM, inventory variance, labor vs. sales, discount leakage.
+
+
+Restaurant Manager: Live kitchens KPIs (tickets in queue, overdue, expo dwell), rider pickup delays, on-time %.
+
+
+Rider: Earnings, acceptance rate, on-time %, cancellation reasons.
+
+
+
+9) What real-world problems we must solve (and the features that solve them)
+POS fragmentation & schema drift → Build first-class connectors and a normalization layer; watch for API enum changes (e.g., Toast order sources change notice) (toast-api.launchnotes.io).
+
+
+Menu profitability blind spots → Native menu-engineering tools & contribution-margin analytics; recommend price/placement changes (Lightspeed).
+
+
+QR backlash / accessibility → Provide optional QR with A11y defaults & print menus; detect poor network & cache menus offline (nypost.com).
+
+
+Ghost-brand confusion & trust → Brand transparency badges; cap duplicates; quality scoring; audit virtual brands in a kitchen (industry has abuse cases) (Business Insider).
+
+
+Curbside confusion → Slot numbers, arrival check-in, two-way messaging, staff SLAs; publish best-practice playbooks (many chains see guest complaints) (the-sun.com).
+
+
+Regulatory display (India) → Built-in fields for Veg/Non-Veg, allergens, nutrition; printable compliance sheets for audits (FSSAI regs) (fssai.gov.in).
+
+
+Kitchen chaos → Proper KDS with station routing + Expo board + language per user; timestamp every bump to convert to service metrics (merchanthelp.bankofamerica.com).
+
+
+Delivery ETA accuracy → Use mobility/last-mile kits for routing, traffic & fleet telemetry; optional AI dispatching (Google for Developers).
+
+
+
+10) Data entities (minimal, but complete)
+Org: Tenant, Workspace, Restaurant/Location, Device, Integration.
+
+
+Catalog: Category, Item, Variant, Modifier, Combo, Allergen, Nutrition.
+
+
+Inventory: InventoryItem, Recipe, Supplier, PO, WasteLog.
+
+
+Order: Order(UUID), PublicTicket (daily counter), OrderItem, Payment, Refund, KOT, KDSAction, Discount/Coupon, Tax.
+
+
+Customers: Customer, Address, LoyaltyAccount, Review.
+
+
+Delivery: Dispatch, Rider, Vehicle, Shift, RouteStop, ProofOfDelivery.
+
+
+Finance: Plan, Subscription, Usage, Invoice, Payout, Fee.
+
+
+Ops: Announcement, SupportCase, AuditLog, WebhookEvent.
+
+
+
+11) MVP vs. Phase-2 suggestion (snapshot)
+MVP (90-day build mindset): Multi-tenant core, RBAC, menu + ordering, payments (Stripe/UPI), KDS basic, rider basic, daily ticket numbers, tenant analytics essentials, 1–2 POS connectors (Square, Toast), theming (3 themes), FSSAI display fields, QR optional, loyalty lite, payouts.
+
+
+Phase-2: Advanced menu engineering, recipe-level food-costing & waste, AI dispatching & batching, marketplace channel manager, SCIM/SSO, accounting connectors, fraud/abuse & virtual-brand policing, A/B testing for menu & UX.
+
+
+
+12) Your explicit list (covered & extended)
+Everything you listed (custom pages, domain linking, file/media mgmt, product list, menu/category mgmt, restaurant approvals/suspend, all restaurant list, admin-only review removal, customers & activity, payouts & history, order admin, assign/update plans, locations, featured dishes, earning reports, drag-drop menu, create languages, 3 themes, announcements, coupons, restaurant-level & cross-tenant reports, table booking, reviews/ratings, city-based shop & rider, support, pickup & home delivery, store hours) is included above—with deeper guardrails, analytics, and compliance hooks added.
+
+
+
+
+
+
+
+
+
+PRD — Multi‑Tenant Restaurant Management SaaS
+Document version: v0.1 (Draft)
+ Date: 31 Oct 2025
+ Owner: Platform PM
+ Stakeholders: Founders, Eng (BE/FE/Mobile), DevOps/SRE, Security, Design, Data, Sales/CS, Legal/Compliance
+
+1. Purpose & Vision
+Build a full‑stack, multi‑tenant restaurant platform that enables:
+Godfather (Platform HQ) to operate the network, ensure quality/compliance, and accelerate tenant success.
+
+
+Tenants (Restaurant groups / brands) to manage menus, inventory, orders, kitchens (KDS), delivery, riders, payouts, analytics, and growth.
+
+
+Users (Guests) to browse, order, track, and engage with loyalty.
+
+
+Riders (Own‑fleet) to deliver efficiently with accurate ETAs and transparent earnings.
+
+
+Deliver high data‑oriented control with role‑based access, strict isolation, and deep analytics (menu engineering, ops SLAs, fraud/abuse signals). Ship with first‑class integrations (POS, Payments, Maps, Messaging) and India‑ready compliance (FSSAI, GST).
+
+2. In‑Scope (MVP → Phase 2)
+MVP Scope
+Multi‑tenant core, workspaces, RBAC, impersonation with audit.
+
+
+Storefront (web) with QR/table ordering (accessible), pickup/delivery.
+
+
+Payments (Stripe/UPI/Apple Pay/Google Pay/PayPal) via SAQ‑A approach.
+
+
+Menu & catalog mgmt, coupons, featured dishes, themes (3), custom domain/pages.
+
+
+Orders hub + Kitchen Display System (basic station routing & expo board).
+
+
+Rider app (basic): online/offline, accept jobs, maps, PoD, payouts.
+
+
+POS connectors (Square + Toast initial), inventory sync one‑way.
+
+
+Reporting (sales, order SLAs, basic menu performance), exports.
+
+
+Announcements, reviews/ratings moderation, support center.
+
+
+City‑based shop & rider view, store hours, reservations/table mgmt (basic).
+
+
+Phase 2 (post‑MVP)
+Advanced menu engineering (contribution margins, A/B tests), recipe/BOM costing & waste.
+
+
+Inventory two‑way sync; supplier POs, auto‑86ing across channels.
+
+
+AI dispatching & batching, route optimization; fleet heatmaps.
+
+
+SCIM/SSO, accounting connectors; marketplace channel manager.
+
+
+Fraud/abuse & virtual‑brand policy enforcement, anomaly detection.
+
+
+KDS offline mode + device mgmt; kiosk + LED queue boards.
+
+
+Out‑of‑Scope (v0): Proprietary payment acquiring, advanced catering, aggregator order ingestion (can be roadmap), kiosk hardware sales.
+
+3. Personas
+Godfather Admin (GF‑Admin): Platform operators with global visibility and just‑in‑time impersonation.
+
+
+Tenant Admin (T‑Admin): Owns brand(s); configures restaurants, staff, menus, payouts.
+
+
+Restaurant Manager (R‑Mgr): Operates single location; manages orders, staff, KDS, inventory.
+
+
+Kitchen/Expo (KDS‑User): Preps orders and bumps/holds chits.
+
+
+Cashier/Waitstaff: Takes dine‑in/phone orders; table assignments.
+
+
+Rider (Fleet): Delivers; manages earnings & availability.
+
+
+User/Guest: Browses, orders, tracks, engages with loyalty.
+
+
+Support/Analyst: Resolves tickets; builds reports.
+
+
+
+4. Success Metrics (MVP)
+T‑Admin activation ≤ 1 day from signup to first live order.
+
+
+Storefront p95 TTFB < 200ms (edge‑cached menus), p95 page ≤ 2s.
+
+
+KDS latency (order to first render) ≤ 1.0s.
+
+
+Rider pickup median wait < 6 min; on‑time delivery ≥ 90%.
+
+
+Payment authorization pass‑through ≥ 95%.
+
+
+Data isolation incidents = 0; audit gaps = 0.
+
+
+
+5. Functional Requirements (by module)
+5.1 Tenant & Workspace Model
+Description: Tenant → multiple Workspaces → multiple Restaurants/Locations.
+Features
+Create/Edit Tenant; invite admins; set billing plan.
+
+
+Workspaces for grouping locations (city/brand).
+
+
+Restaurants/Locations with address, hours, service types (dine‑in/QR/pickup/delivery).
+
+
+Strict data isolation by tenant; workspace scoping for roles.
+
+
+Acceptance Criteria
+Creating a restaurant auto‑generates: default price book, tax profile, ticket number seed (e.g., A001), and a default KDS station.
+
+
+Users with role outside tenant cannot query any resource (API returns 403 and zero rows).
+
+
+Daily ticket number resets at local midnight; backend order IDs are UUID and never reset.
+
+
+
+5.2 RBAC & Impersonation
+Features
+System roles: Godfather, Tenant Admin, Workspace Manager, Store Manager, KDS, Cashier, Rider, Support, Analyst.
+
+
+Permission bundles: catalog, inventory, orders, refunds, payouts, theming, staff, reports.
+
+
+Impersonate (GF‑Admin only) with scoped time‑boxed session.
+
+
+Audit log: who, what, when, where (IP/UA), before/after diff for critical objects.
+
+
+Acceptance Criteria
+Permission matrix unit‑tested; attempts outside scope are blocked and logged.
+
+
+Impersonation banner is visible; exits on timeout or manual stop; all actions attributed to impersonator with “on‑behalf‑of” user.
+
+
+
+5.3 Branding, Themes & Domains
+Features
+White‑label storefronts; Theme Gallery (3+ themes); theme editor (colors, fonts, layout blocks).
+
+
+Custom domain linking with DNS verification and TLS (ACME).
+
+
+Asset library with quotas per tenant; media optimization.
+
+
+Custom pages (About, Catering, Policies) via CMS blocks.
+
+
+Acceptance Criteria
+Domain status: Pending → Verified → Issued Cert; 100% HTTPS.
+
+
+Theme change is previewable and versioned; rollback in 1 click.
+
+
+
+5.4 Catalog (Menus, Categories, Items, Modifiers)
+Features
+Categories with sort order; items with variants/modifiers/combos.
+
+
+Availability windows (dayparts), city/restaurant overrides.
+
+
+Dietary badges (Veg/Non‑Veg), allergens, nutrition fields.
+
+
+Drag‑and‑drop reordering; Featured dishes; Collections.
+
+
+Acceptance Criteria
+Menu publish emits versioned snapshot; storefront updates within ≤ 30s.
+
+
+Items hidden when out of stock (if linked to inventory) or outside availability.
+
+
+Allergen badge displays on item detail; printable menu export.
+
+
+
+5.5 Pricing, Coupons & Taxes
+Features
+Price books by city/channel; happy hours; day‑based overrides.
+
+
+Coupons (percent/amount/BOGO), min spend, user segments, usage caps.
+
+
+Taxes (GST/VAT) per jurisdiction; inclusive/exclusive price handling.
+
+
+Acceptance Criteria
+Coupon stack rules enforced; conflicts resolved deterministically.
+
+
+Tax lines appear per item; invoice exports reconcile to reports.
+
+
+
+5.6 Inventory, Recipes & Suppliers (Phase‑1 lite → Phase‑2 full)
+Phase‑1 (lite): SKU master, on‑hand counts, low‑stock alerts; manual adjustments; link items to SKUs for auto‑86ing.
+ Phase‑2: Recipe BOM with unit conversions; theoretical vs. actual usage; suppliers & POs; waste/variance logging.
+Acceptance Criteria (Phase‑1)
+When SKU hits 0, linked items disable within ≤ 60s across channels.
+
+
+Inventory adjustments are audited with reason codes.
+
+
+
+5.7 Orders Hub
+Features
+Order types: Dine‑in (table/QR), Pickup, Curbside, Delivery (own‑fleet/3rd‑party).
+
+
+Status lifecycle: Created → Accepted → In‑Kitchen → Ready → Handoff → Out‑for‑Delivery → Delivered/Completed with cancel/refund paths.
+
+
+Quote time & promised time; SMS/Email/Push updates; issue reporting.
+
+
+Acceptance Criteria
+New order appears in KDS within ≤ 1s after Accepted.
+
+
+Guests see real‑time progress; refund triggers notification & ledger adjust.
+
+
+Public ticket number resets daily; UUID stable in exports/webhooks.
+
+
+
+5.8 Kitchen Display System (KDS)
+Features
+Station routing (Grill/Fry/Salad); Expo board consolidates; bump/recall; rush flag; chit printing optional.
+
+
+Per‑station language; large touch targets; offline queuing.
+
+
+SLA timers: prep time, expo dwell; audible alerts when overdue.
+
+
+Acceptance Criteria
+Station receives only routed items; expo shows full order; timestamps on bump/recall; SLA metrics captured per order item.
+
+
+KDS keeps operating if temporary network loss (queues locally, syncs when back).
+
+
+
+5.9 Table & Capacity Management
+Features
+Floor map; reservations; waitlist with SMS; table status (Seated/Cleaning/Held).
+
+
+QR table ordering with table ID; staff override; service fees config.
+
+
+Acceptance Criteria
+Host can seat/waitlist; QR orders auto‑attach to correct table; staff can merge/split checks (Phase‑2 if POS integrated).
+
+
+
+5.10 Delivery & Dispatch (Own‑Fleet)
+Features
+Assignment: auto/manual; batching/stacking (Phase‑2).
+
+
+Rider app: online/offline, job feed with bell, accept/decline, in‑app nav, PoD (OTP/signature/photo).
+
+
+Curbside pickup: car make/slot; customer check‑in link.
+
+
+Acceptance Criteria
+Rider receives job push ≤ 2s after assignment; location updates every ≤ 10s.
+
+
+PoD required to complete delivery unless contactless flagged; OTP mismatch blocks completion.
+
+
+
+5.11 Payments, Refunds & Payouts
+Features
+Gateways: Stripe/UPI/Apple Pay/Google Pay/PayPal via hosted fields/redirect (SAQ‑A posture).
+
+
+Partial/Full refunds; tip handling; chargeback event ingestion.
+
+
+Tenant payout ledger: commissions, fees, net payable; payout requests & history.
+
+
+Acceptance Criteria
+Checkout never touches raw PAN data; tokenization only.
+
+
+Refunds reconcile to gateway and internal ledger; payout CSV exports match reports to the cent.
+
+
+
+5.12 Reviews, Support & Announcements
+Features
+Reviews & ratings; tenant moderation (admin‑only removals).
+
+
+Support tickets with categories (order issue, refund, missing item); canned responses; SLAs; attachments.
+
+
+Announcement banners + inbox; schedule & target by restaurant.
+
+
+Acceptance Criteria
+Review removal writes audit entry with reason; support SLAs measured; announcements appear/expire on schedule.
+
+
+
+5.13 CRM, Loyalty & Marketing (MVP lite)
+Features
+Profiles with order history; favorites; reorder.
+
+
+Loyalty (points/tiers) basic; coupon targeting; abandoned cart notifications.
+
+
+Acceptance Criteria
+Loyalty accrual runs after order completion; wallet balance shows in checkout; opt‑in/opt‑out stored and respected.
+
+
+
+5.14 Analytics & Reports
+Godfather: cross‑tenant league tables; connector health; menu engineering heatmaps; anomaly flags.
+ Tenant: sales by channel/device; SLA compliance; item popularity; discount leakage; earnings; exports.
+ Restaurant: live kitchen KPIs; rider pickup delays; on‑time %.
+Acceptance Criteria
+All dashboards filter by date range, location(s), channel; CSV exports available; p95 dashboard query < 2s using aggregates.
+
+
+
+5.15 POS Integrations (Square, Toast; Phase‑in Clover/Lightspeed)
+Features
+Catalog, orders, inventory (MVP one‑way: platform → POS or POS → platform per connector maturity).
+
+
+Health dashboard (auth status, last sync, error queue).
+
+
+Normalization layer for enums (order sources, tax types).
+
+
+Acceptance Criteria
+Connector failures surface alerts; replays are idempotent; data mapping documented per field.
+
+
+
+5.16 Messaging & Notifications
+Features
+Email/SMS/Push for order status, OTP, curbside check‑in, rider assignment, payout events.
+
+
+WhatsApp Business (optional) for order updates.
+
+
+Rate limits and locale templates.
+
+
+Acceptance Criteria
+Notification content matches state machine; opt‑out respected; bounces tracked.
+
+
+
+5.17 Accessibility & Internationalization
+Features
+WCAG‑aligned storefront; large‑type printable menu; keyboard nav; alt text.
+
+
+Multi‑language UI + catalog; per‑station language in KDS.
+
+
+Acceptance Criteria
+Axe tests pass priority checks; language toggles persist; RTL supported where applicable.
+
+
+
+5.18 Compliance & Policy
+Features
+India FSSAI display hooks: Veg/Non‑Veg badges, allergens, nutrition, printable sheets.
+
+
+GST invoices; HSN/SAC codes (Phase‑2).
+
+
+Virtual brand transparency (badge & disclosure); duplicate brand detector (Phase‑2).
+
+
+Acceptance Criteria
+Compliance fields present in admin and surfaced correctly on storefront and prints; invoices include required tax fields.
+
+
+
+6. Non‑Functional Requirements
+Security: SSO (Google/Microsoft), MFA; per‑tenant API keys; IP allowlists for backoffice; signed webhooks; secrets in vault; CSP/HC.
+
+
+Privacy: GDPR/DPDP readiness; DSR endpoints (export/delete).
+
+
+Observability: Traces, structured logs, metrics; SLOs (availability ≥ 99.9% MVP); alerting runbooks.
+
+
+Performance: Edge cache menus/catalog; p95 API < 250ms; KDS ≤ 1s render from event.
+
+
+Reliability: Multi‑AZ DB; RPO ≤ 5m, RTO ≤ 30m; background jobs idempotent.
+
+
+Scalability: Event bus (SNS/SQS/Kafka); read replicas; sharded tenants at >1000 locations.
+
+
+Data Retention: Orders ≥ 24 months hot; 5 years cold storage; audit logs ≥ 2 years.
+
+
+Device Support: KDS tablets, thermal printers, receipt/label formats; Rider Android/iOS.
+
+
+
+7. Data Model (high level)
+Org: Tenant {id, plan, billing}, Workspace {tenant_id}, Restaurant {workspace_id, city, hours, ticket_seed}, Device, Integration.
+
+
+Catalog: Category, Item, Variant, Modifier, Combo, Allergen, Nutrition, Media, PriceBook.
+
+
+Inventory: SKU, StockLevel, Recipe, Supplier, PO, WasteLog.
+
+
+Order: Order {uuid, public_ticket, type, status, promised_time}, OrderItem, Payment, Refund, Discount, TaxLine, KOT, KDSAction.
+
+
+Customer: Customer, Address, LoyaltyAccount, Review, Case.
+
+
+Delivery: Dispatch, Rider, Shift, RouteStop, ProofOfDelivery.
+
+
+Finance: LedgerEntry, Payout, Invoice, Plan, Subscription, Usage.
+
+
+Ops: Announcement, Notification, WebhookEvent, AuditLog.
+
+
+
+8. APIs (sample endpoints)
+Auth & Org
+POST /v1/auth/oauth/callback
+
+
+GET /v1/tenants/:id
+
+
+POST /v1/tenants/:id/impersonate
+
+
+Catalog
+GET /v1/restaurants/:id/catalog?version=latest
+
+
+POST /v1/catalog/items
+
+
+POST /v1/catalog/publish
+
+
+Orders
+POST /v1/orders
+
+
+PATCH /v1/orders/:uuid/status
+
+
+GET /v1/orders?restaurant_id=&status=&since=
+
+
+KDS
+GET /v1/kds/stations?restaurant_id=
+
+
+POST /v1/kds/:order_item_id/bump
+
+
+Delivery
+POST /v1/dispatch/assign
+
+
+POST /v1/dispatch/:id/proof
+
+
+Payments
+POST /v1/checkout/intents
+
+
+POST /v1/refunds
+
+
+Reports
+GET /v1/reports/sales?tenant_id=&range=
+
+
+Webhooks (signed)
+order.created, order.accepted, order.in_kitchen, order.ready, order.handoff, order.out_for_delivery, order.completed, order.canceled,
+
+
+inventory.low_stock, catalog.published, payout.created, refund.processed.
+
+
+
+9. State Machines
+Order: Created → Accepted → In‑Kitchen → Ready → Handoff → Out‑for‑Delivery → Delivered → Completed (+ Canceled, Refunded).
+ KDS Item: Queued → In‑Prep → Held → Bumped (→ Recalled).
+ Rider Job: Offered → Accepted → At‑Pickup → Picked‑Up → At‑Drop → Delivered → Completed (+ Declined, Reassigned).
+
+10. UI/UX Requirements (high level)
+Godfather Panel: Global map of tenants; connector health; league tables; anomaly flags; “Login as Tenant” CTA with guardrails.
+
+
+Tenant Admin: Left‑nav (Catalog, Orders, KDS, Inventory, Delivery, Customers, Finance, Reports, Settings).
+
+
+Storefront: Category cards, dietary filters, collections, sticky cart, time slot picker, live order tracker, accessible QR flow.
+
+
+KDS: Station tiles (color by SLA), large bump buttons, rush badge, offline banner; expo board with consolidation.
+
+
+Rider App: Big online/offline toggle; job card with pickup/drop pins; PoD camera/OTP; earnings tab.
+
+
+
+11. Security & Privacy
+Auth: OAuth/OIDC, MFA; device binding for KDS/Rider.
+
+
+Access: Row‑level policies by tenant/workspace/restaurant; signed URLs for media; rate limits per token.
+
+
+Crypto: TLS everywhere; at‑rest encryption; per‑tenant data keys; hashed/peppered secrets.
+
+
+Audit: Immutable logs for admin actions, impersonation, financial ops.
+
+
+Privacy: DSR endpoints; consent tracking for marketing; data minimization.
+
+
+
+12. Billing & Plans
+Plans: Core, Pro, Enterprise with features toggles (e.g., multi‑workspace, delivery, advanced analytics).
+
+
+Billing: metered by orders/locations/users; proration; mid‑cycle upgrades; invoices with tax.
+
+
+Payouts: schedule (weekly), thresholds, fees, chargeback holds.
+
+
+
+13. Operational Playbooks
+Incident runbooks (payments outage, POS connector drift, notification backlog).
+
+
+DR drills (RTO ≤ 30m); backup verification.
+
+
+Data migrations versioned; blue/green for critical services.
+
+
+Change management with feature flags and kill‑switches.
+
+
+
+14. Rollout Plan
+Internal dogfood with 2 tenants / 4 locations.
+
+
+Beta (10 tenants, mixed city sizes), success threshold: ≥ 500 orders/day with SLA ≥ 90% on‑time.
+
+
+GA with pricing, docs, and CS playbooks.
+
+
+
+15. Risks & Mitigations
+POS schema drift: Build normalization layer + contract tests; connector health dashboards.
+
+
+Data isolation bug: Use RLS at DB + service‑level checks; chaos tests; red‑team reviews.
+
+
+Payments compliance: SAQ‑A pattern; CSP & script integrity; secure hosted fields.
+
+
+QR accessibility backlash: Provide print menus & staff‑order options by default; detect poor network, cache menu.
+
+
+Fleet reliability: Offline maps fallback; reassign logic; PoD enforcement; SOS.
+
+
+
+16. Acceptance Test Matrix (sampling)
+Module
+Test
+Expected
+RBAC
+Non‑member requests tenant data
+403 + no rows
+Orders
+New order → KDS
+Appears ≤1s; station‑routed
+Ticketing
+Daily reset at midnight
+A001 restarts; UUID unchanged
+Payments
+Refund partial
+Ledger+gateway match within 1 cent
+Delivery
+OTP mismatch
+Completion blocked + alert
+Themes
+Rollback
+Previous version restored in ≤10s
+Inventory
+SKU=0
+Linked items disabled ≤60s
+
+
+17. Open Questions (track for v0.2)
+Depth of POS sync (who is source of truth per tenant?).
+
+
+Loyalty tiers math & liability accounting.
+
+
+Marketplace ingestion (Swiggy/Zomato aggregator strategy).
+
+
+Rider incentives & surge pricing rules.
+
+
+Accounting connector priorities (Tally/Zoho/QuickBooks).
+
+
+
+18. Appendix — Event Glossary
+Order events: created, accepted, in_kitchen, ready, handoff, out_for_delivery, delivered, completed, canceled.
+
+
+Inventory: low_stock, stockout.
+
+
+Catalog: published, version_rolled_back.
+
+
+Payments: authorized, captured, refund_processed, chargeback.
+
+
+Payouts: created, paid, failed.
+
+
+Rider: job_assigned, picked_up, delivered, proof_submitted.
+
+
+
+End of PRD v0.1
+
+Architecture at a glance
+Edge-first storefront for speed + SEO; admin & KDS as SPAs/PWAs; rider as mobile app.
+
+
+Service-oriented backend on FastAPI: Auth, Orders, Catalog, KDS, Delivery/Dispatch, Payments, Integrations, Reporting.
+
+
+Event-driven core (queue + outbox) so POS/payments/notifications stay decoupled.
+
+
+PostgreSQL (+ RLS) multi-tenancy, Redis for speed, object storage for media, ClickHouse for analytics.
+
+
+Kubernetes for env parity; observability with OpenTelemetry → Grafana stack.
+
+
+
+Frontend
+Storefront (public site, SEO, speed)
+Framework: Next.js (React + TypeScript) with App Router
+
+
+Styling/UI: Tailwind CSS + shadcn/ui
+
+
+Data fetching: React Server Components + TanStack Query on client boundaries
+
+
+i18n: next-intl / react-intl
+
+
+Payments UI: Stripe Elements / Razorpay Checkout / PhonePe UPI (hosted)
+
+
+Maps: Google Maps JS SDK (address autocomplete)
+
+
+A11y: axe + eslint-plugin-jsx-a11y
+
+
+Why: SSR/ISR gives you instant SEO + super fast menu pages, and easy theming for white-label tenants.
+
+
+Tenant Admin (backoffice)
+Framework: React + TypeScript (Vite)
+
+
+UI: Tailwind + shadcn/ui + TanStack Table (for heavy data grids) + Recharts/ECharts
+
+
+State: TanStack Query (+ Zustand for local)
+
+
+Rich text / CMS blocks: BlockNote / TipTap
+
+
+Why: SPA is snappy for power users; can share component library with storefront.
+
+
+KDS (Kitchen Display) — tablet-friendly PWA
+Framework: React + TypeScript PWA
+
+
+Transport: WebSockets (Socket.IO) or SSE; offline with Service Worker + IndexedDB
+
+
+Device features: Fullscreen, large hit targets, audible alerts
+
+
+Printing: Local print bridge (see “Printing” below)
+
+
+Rider App
+Option A (fastest): React Native (Expo) for iOS/Android
+
+
+Option B: Flutter (if your team prefers Dart UI/animations)
+
+
+Native bits: Background location, push, camera (PoD), maps (Google/Apple), deep links
+
+
+
+Backend (FastAPI-led services)
+Core stack
+Language/Framework: Python 3.12 + FastAPI
+
+
+Process manager: Uvicorn + Gunicorn workers
+
+
+Auth: OIDC (Keycloak or Ory Kratos) + JWT (short-lived) + refresh; RBAC/ABAC via OpenFGA (or Casbin if you want simple RBAC to start)
+
+
+DB: PostgreSQL 16 + PostGIS (geospatial) + Row Level Security (RLS) for per-tenant isolation
+
+
+Cache/Queues: Redis (cache, rate limit, WebSocket pub/sub), RabbitMQ (jobs), (optional) Kafka/NATS when scale demands
+
+
+Object storage (media/exports): S3-compatible (AWS S3 / Cloudflare R2)
+
+
+Search (optional): Meilisearch or OpenSearch (menu/customer search)
+
+
+Realtime: WebSockets via FastAPI + Redis; for zero-ops, Ably/Pusher
+
+
+Service breakdown (logical)
+auth-svc: OIDC, session, MFA, device binding (KDS/Rider)
+
+
+catalog-svc: menus, pricing, allergens, themes publish pipeline
+
+
+order-svc: order lifecycle (UUID), ticket sequencer (daily reset)
+
+
+kds-svc: station routing, expo board events, bump/hold telemetry
+
+
+inv-svc: inventory + (Phase-2) recipes, POs, waste/variance
+
+
+delivery-svc: dispatch, routing, PoD, rider shifts
+
+
+payments-svc: intents, refunds, ledger, payouts (webhooks from Stripe/Razorpay/PayPal)
+
+
+integrations-svc: POS connectors (Square/Toast/Clover/Lightspeed), comms (SMS/WhatsApp), maps
+
+
+report-svc: rollups, exports, BI feeds (ClickHouse)
+
+
+admin-svc: tenant/workspace/restaurant mgmt, plans, billing, announcements
+
+
+Data & analytics
+OLTP: PostgreSQL (strict schema, tenant_id on every row, RLS policies)
+
+
+Events & ELT: Outbox pattern (orders, KDS actions, refunds) → Kafka/RabbitMQ → ClickHouse (fast aggregates) or BigQuery
+
+
+BI/Exploration: Metabase or Apache Superset
+
+
+Feature flags/A/B: Unleash (self-host) or LaunchDarkly (SaaS)
+
+
+Background jobs
+Worker: Celery (Redis/RabbitMQ backend)
+
+
+Use cases: menu publish fan-out, low-stock checks, payouts, notification retries, POS sync
+
+
+
+Integrations
+POS
+First: Square & Toast (highest demand), then Clover/Lightspeed
+
+
+Pattern: Connector microservices with idempotent webhooks + replay queues
+
+
+Mapping: Normalize item/variant/modifier/tax enums; explicit source-of-truth per tenant
+
+
+Payments (SAQ-A posture)
+Global: Stripe (+ Apple Pay/Google Pay)
+
+
+India: Razorpay, PhonePe UPI
+
+
+Wallets: PayPal (optional)
+
+
+Notes: Use hosted fields/redirects; never touch PAN; strong CSP; webhook signature verification
+
+
+Maps/Dispatch
+Google Maps Platform: Places, Directions, Distance Matrix, Roads (ETAs/routing)
+
+
+Optimization (Phase-2): OR-Tools for batching/stacking
+
+
+Messaging
+Email: Postmark/SES
+
+
+SMS/Voice: Twilio / MSG91 (India)
+
+
+WhatsApp: Meta Business API via BSP (e.g., Gupshup/360dialog)
+
+
+
+Multi-tenancy & security
+Isolation: Single cluster, single DB with tenant_id + RLS, plus service-level checks. (Shard by tenant when >1k locations.)
+
+
+Secrets: HashiCorp Vault or AWS Secrets Manager
+
+
+AuthZ: Start with RBAC; migrate to OpenFGA for ABAC (tenant, workspace, restaurant scopes)
+
+
+Auditing: Immutable append-only audit log (WORM S3 for offsite copy)
+
+
+PII & compliance: GDPR/DPDP endpoints, per-field encryption (addresses, phone), log redaction
+
+
+
+DevOps & platform
+Containers: Docker; monorepo with Turborepo/Nx
+
+
+Kubernetes: EKS/GKE/AKS; k3d/kind for local parity
+
+
+Ingress/CDN: Cloudflare (DNS, CDN, WAF) + NGINX ingress or Cloudflare Tunnels for POS webhooks
+
+
+CI/CD: GitHub Actions (lint, typecheck, tests, SCA, container build, migration, deploy)
+
+
+IaC: Terraform (+ Helm for charts)
+
+
+Observability: OpenTelemetry → Prometheus (metrics), Grafana, Loki (logs), Tempo (traces); SLOs in Grafana
+
+
+Testing: Unit (pytest, Vitest), API (pytest + schemathesis), E2E (Playwright), Load (k6)
+
+
+Feature flags: Unleash
+
+
+Errors: Sentry
+
+
+
+Printing & hardware (often overlooked)
+Thermal receipts/labels: ESC/POS & ZPL
+
+
+Approach: Small “Print Bridge” app (Node or Go) running on the LAN (Windows/Mac/Linux mini PC or Raspberry Pi) that receives signed jobs from backend and prints to USB/LAN printers (Epson, Star, Zebra). Avoids flaky browser printing.
+
+
+KDS tablets: Android tablets with kiosk mode; optional external buzzer for SLA alarms
+
+
+
+Data model strategy (quick)
+Every table: tenant_id, workspace_id, restaurant_id (nullable as needed)
+
+
+RLS: Policies for read/write on tenant_id + scoped JWT claims; Godfather impersonation overrides with audit
+
+
+Public ticket numbers: (restaurant_id, date) composite counter; orders use UUIDs always
+
+
+
+Why this stack fits your PRD
+Godfather Panel: ClickHouse + Superset/Metabase for cross-tenant league tables; FastAPI services emit events → near-real-time dashboards.
+
+
+Tenant Admin: React SPA with TanStack Table handles heavy grids (orders, inventory, payouts) and bulk ops.
+
+
+KDS: React PWA + WebSockets + IndexedDB = <1s updates + offline bump queue.
+
+
+Rider: React Native gives you fast iteration, camera/PoD, background location, and OTA updates (Expo).
+
+
+POS/Payments: Connector services isolate schema drift; SAQ-A keeps compliance surface small.
+
+
+Scalability: Start with RabbitMQ + Redis; move hot metrics to ClickHouse when your dashboards hit the limits.
+
+
+
+
+Monorepo layout (top level)
+repo-root/
+├─ apps/                      # Entry points you deploy (frontend + backend services)
+│  ├─ gateway/                # L7 API gateway (Envoy/Kong/Traefik) + OIDC, rate limits, routing
+│  ├─ godfather-ui/           # React (admin-of-admins) - Godfather Panel
+│  ├─ tenant-ui/              # React (tenant admin) - backoffice
+│  ├─ kds-pwa/                # React PWA - Kitchen Display
+│  ├─ storefront/             # Next.js storefront (SEO + multi-tenant theming)
+│  ├─ rider-app/              # React Native (Expo) - mobile delivery app
+│  ├─ godfather-svc/          # FastAPI - global controls, tenant directory, impersonation, billing plans
+│  ├─ tenant-svc/             # FastAPI - tenant org, workspaces, RBAC bindings, user provisioning
+│  ├─ menu-svc/               # FastAPI - catalog, pricing, allergens, publish pipeline
+│  ├─ kds-svc/                # FastAPI - station routing, expo board events, bump/hold telemetry
+│  ├─ order-svc/              # FastAPI - order lifecycle, ticket sequencer (daily), refunds
+│  ├─ delivery-svc/           # FastAPI - dispatch, routing, PoD, rider shifts
+│  ├─ inventory-svc/          # FastAPI - stock, 86ing, (phase 2: recipes/POs/waste)
+│  ├─ payments-svc/           # FastAPI - intents, captures, refunds; ledger & payout events
+│  ├─ integrations-svc/       # FastAPI - POS connectors (Square/Toast/...), comms, maps, webhooks
+│  ├─ report-svc/             # FastAPI - rollups, exports; feeds ClickHouse
+│  ├─ print-bridge/           # Node/Go LAN agent for printers (ESC/POS, ZPL)
+│  └─ worker/                 # Celery/RQ workers for async jobs (fan-out, retries)
+│
+├─ packages/                  # Shared code (versioned, published locally)
+│  ├─ contracts/              # OpenAPI/JSON Schema/proto files + codegen output (ts, py)
+│  ├─ authz/                  # OpenFGA models & helper libs (tenant/workspace/restaurant tuples)
+│  ├─ common-py/              # Python lib: tracing, logging, db, tenancy middleware, error types
+│  ├─ common-ts/              # TypeScript lib: DTOs, API clients, hooks, zod schemas
+│  ├─ ui-kit/                 # Shared React UI components (Tailwind + shadcn)
+│  ├─ design-tokens/          # Theme tokens (colors, spacing, typography) for white-labeling
+│  └─ sdk/                    # Public-facing SDK for partners (minimal at start)
+│
+├─ platform/                  # Infra, k8s, ops
+│  ├─ k8s/                    # Kustomize/Helm charts for each app
+│  │  ├─ base/                # Base manifests (deploy, svc, hpa, pdb, network policies)
+│  │  ├─ overlays/
+│  │  │  ├─ dev/
+│  │  │  ├─ staging/
+│  │  │  └─ prod/
+│  │  └─ charts/              # Umbrella Helm chart (optional)
+│  ├─ mesh/                   # Istio/Linkerd manifests (optional but recommended)
+│  ├─ terraform/              # AWS/GCP/Azure infra (EKS, RDS, S3/R2, Cloudflare)
+│  ├─ grafana-dashboards/     # JSON dashboards for services, KDS, delivery SLAs
+│  ├─ loki-tempo-prom/        # Observability stack configs
+│  ├─ secrets/                # SOPS/age encrypted app secrets
+│  └─ cicd/                   # GitHub Actions/Argo Workflows pipelines
+│
+├─ db/                        # Database assets
+│  ├─ migrations/             # Alembic migrations per service (subfolders)
+│  ├─ seed/                   # Seed data for dev (demo tenants, menus)
+│  └─ rls/                    # Row-Level Security policies & tests
+│
+├─ docs/                      # Developer & ops docs
+│  ├─ adr/                    # Architecture Decision Records
+│  ├─ runbooks/               # Incident + oncall
+│  ├─ prd/                    # Product docs (sync with your canvas PRD)
+│  └─ api/                    # Rendered API docs (redoc, scalar)
+│
+├─ scripts/                   # Dev scripts (bootstrap, codegen, lint-all, db reset)
+├─ .github/workflows/         # CI pipelines (lint, test, build, scan, deploy)
+├─ turbo.json | nx.json       # Monorepo task runner (Turborepo or Nx)
+├─ package.json               # Workspace manager for JS/TS packages
+├─ pyproject.toml             # Poetry/pdm for Python packages
+└─ Makefile                   # Common developer commands
+
+Service folders (FastAPI) – standard shape
+
+Example: apps/order-svc/
+
+apps/order-svc/
+├─ src/
+│  ├─ order_svc/
+│  │  ├─ api/                 # FastAPI routers (v1/order, v1/tickets)
+│  │  ├─ domain/              # aggregates, entities, invariants
+│  │  ├─ app/                 # services/use-cases (accept, refund, cancel)
+│  │  ├─ repo/                # repositories (SQLAlchemy), outbox
+│  │  ├─ events/              # producers/consumers (Kafka/RabbitMQ)
+│  │  ├─ auth/                # OIDC/JWT middleware, tenant claims, RLS headers
+│  │  ├─ schemas/             # pydantic models (codegen from packages/contracts)
+│  │  ├─ config.py
+│  │  └─ main.py              # FastAPI app factory
+│  └─ wsgi.py                 # entrypoint (gunicorn/uvicorn)
+├─ tests/
+│  ├─ unit/
+│  ├─ integration/
+│  └─ contract/               # CDC tests vs OpenAPI examples
+├─ migrations/                # Alembic (service-scoped)
+├─ Dockerfile
+├─ pyproject.toml
+└─ README.md
+
+
+Key points
+
+Outbox pattern in repo/ to emit domain events to the bus (orders.created, refunds.processed).
+
+RLS: API adds SET app.current_tenant = :tenant_id (or pgappctx) + policies in db/rls/.
+
+Contracts: Import schemas/clients generated from packages/contracts so all services/clients speak the same API.
+
+UI apps shape
+
+Example: apps/tenant-ui/
+
+apps/tenant-ui/
+├─ src/
+│  ├─ app/                    # routes
+│  ├─ features/               # catalog, orders, inventory, payouts, reports
+│  ├─ components/             # shared components
+│  ├─ hooks/                  # tanstack-query hooks (auto-generated clients)
+│  ├─ lib/                    # auth, i18n, formatting
+│  └─ styles/
+├─ public/
+├─ env.d.ts
+├─ vite.config.ts
+├─ package.json
+└─ README.md
+
+
+Storefront (Next.js) keeps tenant theming/domain routing; KDS-PWA uses WebSockets + IndexedDB; rider-app (React Native) lives here for OTA updates.
+
+API Gateway routing (Envoy/Kong/Traefik)
+
+Host-based:
+
+gf.yourdomain.com → godfather-ui (static) + API /gf/* → godfather-svc
+
+admin.{tenant-domain} → tenant-ui + APIs to per-service backends
+
+app.{tenant-domain} → storefront (Next.js)
+
+Path-based:
+
+/api/orders/* → order-svc
+
+/api/catalog/* → menu-svc
+
+/api/kds/* → kds-svc
+
+/api/payments/* → payments-svc
+
+/api/delivery/* → delivery-svc
+
+/api/inventory/* → inventory-svc
+
+/api/tenants/* → tenant-svc
+
+/api/gf/* → godfather-svc
+
+/integrations/* → integrations-svc (ingress for webhooks)
+
+Auth pattern
+
+Gateway validates OIDC (Keycloak/Ory), injects verified claims (sub, roles, tenant_id, workspace_id scope) as headers to services.
+
+Rate limiting/quotas by tenant.
+
+mTLS between gateway ↔ services (with mesh, if enabled).
+
+Impersonation: add x-impersonated-user + x-actor to preserve audit.
+
+Kubernetes opinionated structure
+
+One namespace per environment: core-dev, core-staging, core-prod.
+
+Per-service manifests in platform/k8s/base/<service>:
+
+Deployment.yaml (readiness, liveness, resource requests/limits)
+
+Service.yaml (ClusterIP)
+
+HPA.yaml (CPU + custom QPS)
+
+PDB.yaml (disruption budgets)
+
+NetworkPolicy.yaml (least-privilege)
+
+ServiceMonitor.yaml (Prometheus)
+
+Overlays set replicas, env secrets, domain routes.
+
+Helm umbrella for simple one-shot install; Kustomize for overlays.
+
+Config & secrets
+
+12-factor env via values-*.yaml (Helm) and Sealed/SOPS secrets.
+
+Per-service configs: DB DSN, Redis/Rabbit endpoints, topic names, allowed origins.
+
+Central config for gateway routes, OIDC issuer, CORS rules.
+
+Data & RLS
+
+Single Postgres cluster (start) with tenant_id on every table.
+
+RLS policies versioned in db/rls/ and applied by Alembic migrations.
+
+Connection pooler: pgbouncer in transaction mode.
+
+Partitioning: orders by month; optionally by tenant on high scale.
+
+ClickHouse ingestion**: report-svc subscribes to the bus or reads outbox.
+
+Events & contracts
+
+packages/contracts/ holds OpenAPI for every service and AsyncAPI for event topics.
+
+CI codegen produces:
+
+Python pydantic models + client stubs → used by FastAPI services for type safety.
+
+TypeScript clients + zod validators → used by UIs.
+
+CDC tests in each service ensure endpoints conform to the shared spec before merge.
+
+CI/CD flow (GitHub Actions example)
+
+PR: lint (black/ruff, eslint), typecheck (mypy/tsc), unit tests, contract tests, build images, SCA scan (Trivy), create preview env (optional).
+
+Main: build → push → sign (cosign) → deploy (ArgoCD/Flux) to staging; run smoke/e2e (Playwright); manual approval to prod.
+
+Schema/migrations: migration gating job runs before app rollout; rollback plan attached.
+
+Local dev
+
+docker compose up for db/redis/rabbit/clickhouse and a couple of services.
+
+make seed to create a demo tenant, locations, and menu.
+
+Storybook for ui-kit.
+
+turbo run dev --filter=tenant-ui to live-reload the admin while services run in containers.
+
+Naming & boundaries (why this split)
+
+godfather-svc = platform-level (tenants, plans, impersonation, global analytics pointers).
+
+tenant-svc = each tenant’s org graph (workspaces, restaurants, staff roles).
+
+menu-svc = catalog/versioning/publish; write-heavy operations isolated from order hot paths.
+
+order-svc = strict ACID; owns ticket numbering and refund invariants.
+
+kds-svc = pushy, realtime; WebSockets and telemetry don't contend with orders.
+
+delivery-svc = location tracking, routing, PoD—independent scaling characteristics.
+
+inventory-svc = 86ing & stock; (phase 2) recipes/POs—separate lifecycle.
+
+payments-svc = sensitive webhooks & ledger; contains only tokens/IDs (SAQ-A).
+
+integrations-svc = all connectors; absorbs schema drift and retries.
+
+report-svc = read-optimized; can scale separately and query ClickHouse.
+
+This gives you clear failure domains, independent scaling, and straightforward ownership.
+
+Request flow examples
+
+Create Order (storefront) → gateway (/api/orders) → order-svc
+→ writes Postgres (UUID, tenant_id), emits orders.created → kds-svc shows it → payments-svc handles capture webhook → report-svc ingests event.
+
+KDS bump → gateway (/api/kds/bump) → kds-svc
+→ persists bump + emits kds.item.bumped → report-svc updates SLA metrics.
+
+Godfather impersonate → gateway validates OIDC + role → godfather-svc issues scoped token with x-impersonated-user → request to tenant UIs/services carries both actor + subject → audits everywhere.
+
+Coding standards & guardrails
+
+Python: FastAPI + SQLAlchemy 2.x; ruff/black; mypy strict.
+
+TS: strict mode; zod runtime validation; eslint+prettier.
+
+Tracing: OpenTelemetry in common-py/common-ts (propagate trace IDs across gateway → service → DB).
+
+Errors: Problem+JSON shape across services; consistent error codes.
+
+Feature flags: Unleash client in each service + UI.
+
+First steps checklist
+
+Scaffold monorepo with Turborepo.
+
+Add contracts package + one hello endpoint for each service with codegen wired.
+
+Stand up gateway (Traefik or Kong) with OIDC.
+
+Provision Postgres + Alembic base; implement RLS policies.
+
+Ship order-svc + menu-svc minimal, then kds-svc realtime.
+
+Bring up storefront + tenant-ui using generated TS clients.
+I want this entire project into a microservice way, I want to develop this in way, where some of the functioanlities would run as each service, like frontend framework is separate it should have defined folders based on God Father, Tenant UI, backend as something like GodFather-svc where that should contain all the backend data controls related, same way tenant as big folder inside that we should have individuals like menu-svc, KD-svc each major feature as each svc , so considering our entir eproje ct plan, propose the best project directory planning, down the line I would be deploying the entire project as k8s where each services are deployped indidvisulay, but we should have a proper gateway service that would analyse all our incoming traffic and identifies whom to send the request as. SO think like a Principal enginner and come up with the well structred folder views and good explanations.
+
+DO none thing, read through all the daat given by users and create a in detail MRA.txt about end to end information what we need to develop for this applications considering all the features provided by the users, you should not skip anything, you should cover all the features, create a in detail plan on how to approach thois project systemactically phase by phase such that we could finish the project in the best and faster way, with high efficient and rich quality
